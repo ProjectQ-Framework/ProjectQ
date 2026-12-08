@@ -536,16 +536,13 @@ def inverse_quantum_multiplication(eng, quint_a, quint_b, product):
     if len(product) != ((2 * n_a) + 1):
         raise ValueError('product size must be 2*n + 1')
 
-    for j in range(2, n_a):
+    for j in range(n_a - 1, 1, -1):
         with Control(eng, quint_b[j]):
             SubtractQuantum | (
                 quint_a[0 : (n_a - 1)],  # noqa: E203
                 product[(0 + j) : (n_a - 1 + j)],  # noqa: E203
                 [product[n_a + j], product[n_a + j + 1]],
             )
-    for i in range(0, n_a):
-        with Control(eng, [quint_a[i], quint_b[0]]):
-            X | product[i]
 
     with Control(eng, quint_b[1]):
         SubtractQuantum | (
@@ -553,3 +550,7 @@ def inverse_quantum_multiplication(eng, quint_a, quint_b, product):
             product[1:n_a],
             [product[n_a + 1], product[n_a + 2]],
         )
+
+    for i in range(0, n_a):
+        with Control(eng, [quint_a[i], quint_b[0]]):
+            X | product[i]
