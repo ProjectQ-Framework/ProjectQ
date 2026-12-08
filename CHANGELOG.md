@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Python context manager `with flushing(MainEngine()) as eng:`
 
 ### Fixed
-
+-   Fixed inverse quantum multiplication to correctly restore the product register.
 -   Fixed some typos (thanks to @eltociear, @Darkdragon84)
 -   Fixed support for Python 3.12
 
