@@ -329,6 +329,79 @@ def test_quantumdivision(eng):
     All(Measure) | qureg_c
 
 
+@pytest.mark.parametrize(
+    'n_bits, dividend, divisor',
+    [
+        (1, 0, 1),
+        (1, 1, 1),
+        (3, 7, 4),
+        (3, 7, 5),
+        (3, 7, 6),
+        (3, 7, 7),
+        (3, 6, 6),
+        (3, 3, 6),
+        (4, 15, 13),
+        (4, 14, 9),
+    ],
+)
+def test_quantumdivision_high_bit_divisor(eng, n_bits, dividend, divisor):
+    qureg_a = eng.allocate_qureg(n_bits)
+    qureg_b = eng.allocate_qureg(n_bits)
+    qureg_c = eng.allocate_qureg(n_bits)
+
+    init(eng, qureg_a, dividend)
+    init(eng, qureg_c, divisor)
+
+    DivideQuantum | (qureg_a, qureg_b, qureg_c)
+
+    expected_rem = [(dividend % divisor >> i) & 1 for i in range(n_bits)]
+    expected_quot = [(dividend // divisor >> i) & 1 for i in range(n_bits)]
+    expected_div = [(divisor >> i) & 1 for i in range(n_bits)]
+
+    assert 1.0 == pytest.approx(eng.backend.get_probability(expected_rem, qureg_a))
+    assert 1.0 == pytest.approx(eng.backend.get_probability(expected_quot, qureg_b))
+    assert 1.0 == pytest.approx(eng.backend.get_probability(expected_div, qureg_c))
+
+    with Dagger(eng):
+        DivideQuantum | (qureg_a, qureg_b, qureg_c)
+
+    expected_orig = [(dividend >> i) & 1 for i in range(n_bits)]
+    assert 1.0 == pytest.approx(eng.backend.get_probability(expected_orig, qureg_a))
+    assert 1.0 == pytest.approx(eng.backend.get_probability([0] * n_bits, qureg_b))
+    assert 1.0 == pytest.approx(eng.backend.get_probability(expected_div, qureg_c))
+
+    All(Measure) | qureg_a
+    All(Measure) | qureg_b
+    All(Measure) | qureg_c
+
+
+@pytest.mark.parametrize('a_val, b_val', [(0, 0), (0, 1), (1, 0), (1, 1)])
+def test_quantum_adder_single_qubit_carry(eng, a_val, b_val):
+    qureg_a = eng.allocate_qureg(1)
+    qureg_b = eng.allocate_qureg(1)
+    carry = eng.allocate_qubit()
+
+    init(eng, qureg_a, a_val)
+    init(eng, qureg_b, b_val)
+
+    AddQuantum | (qureg_a, qureg_b, carry)
+
+    assert 1.0 == pytest.approx(eng.backend.get_probability([a_val], qureg_a))
+    assert 1.0 == pytest.approx(eng.backend.get_probability([(a_val + b_val) & 1], qureg_b))
+    assert 1.0 == pytest.approx(eng.backend.get_probability([(a_val + b_val) >> 1], carry))
+
+    with Dagger(eng):
+        AddQuantum | (qureg_a, qureg_b, carry)
+
+    assert 1.0 == pytest.approx(eng.backend.get_probability([a_val], qureg_a))
+    assert 1.0 == pytest.approx(eng.backend.get_probability([b_val], qureg_b))
+    assert 1.0 == pytest.approx(eng.backend.get_probability([0], carry))
+
+    All(Measure) | qureg_a
+    All(Measure) | qureg_b
+    Measure | carry
+
+
 @pytest.mark.parametrize('qubit_idx', (0, 1, 2))
 def test_quantummultiplication_size_mismatch(eng, qubit_idx):
     qureg_a = eng.allocate_qureg(3 if qubit_idx != 0 else 2)

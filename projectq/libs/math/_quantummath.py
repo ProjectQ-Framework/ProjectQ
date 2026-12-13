@@ -51,6 +51,13 @@ def add_quantum(eng, quint_a, quint_b, carry=None):
     if carry and len(carry) != 1:
         raise ValueError('Either no carry bit or a single carry qubit is allowed!')
 
+    if len(quint_a) == 1:
+        if carry:
+            with Control(eng, [quint_a[0], quint_b[0]]):
+                X | carry
+        CNOT | (quint_a[0], quint_b[0])
+        return
+
     n_qubits = len(quint_a) + 1
 
     for i in range(1, n_qubits - 1):
@@ -327,15 +334,13 @@ def quantum_division(eng, dividend, remainder, divisor):
     n_dividend = len(dividend)
 
     while j != 0:
-        combined_reg = []
+        combined_reg = [dividend[n_dividend - 1]] + remainder[0 : n_dividend - 1]
 
-        combined_reg.append(dividend[n_dividend - 1])
-
-        for i in range(0, n_dividend - 1):
-            combined_reg.append(remainder[i])
-
-        SubtractQuantum | (divisor[0:n_dividend], combined_reg)
-        CNOT | (combined_reg[n_dividend - 1], remainder[n_dividend - 1])
+        # Compute (combined_reg - divisor) mod 2^n with the unsigned borrow bit
+        # stored directly in remainder[n_dividend - 1] (which starts in |0>).
+        All(X) | combined_reg
+        AddQuantum | (divisor[0:n_dividend], combined_reg, [remainder[n_dividend - 1]])
+        All(X) | combined_reg
         with Control(eng, remainder[n_dividend - 1]):
             AddQuantum | (divisor[0:n_dividend], combined_reg)
         X | remainder[n_dividend - 1]
@@ -372,9 +377,7 @@ def inverse_quantum_division(eng, remainder, quotient, divisor):
         X | quotient[0]
         with Control(eng, quotient[0]):
             SubtractQuantum | (divisor, remainder)
-        CNOT | (remainder[-1], quotient[0])
-
-        AddQuantum | (divisor, remainder)
+        AddQuantum | (divisor, remainder, [quotient[0]])
 
         remainder.insert(n_quotient, quotient[0])
         quotient.insert(n_quotient, remainder[0])

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 -   Fixed some typos (thanks to @eltociear, @Darkdragon84)
 -   Fixed support for Python 3.12
+-   Fixed `DivideQuantum` decomposition for high-bit divisors and 1-qubit `AddQuantum` with carry (#490)
 
 ### Removed
 
